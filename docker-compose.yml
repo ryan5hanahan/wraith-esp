@@ -17,7 +17,9 @@ services:
       # below is what actually controls exposure.
       WRAITH_HOST: "0.0.0.0"
     ports:
-      - "${WRAITH_PORT:-8090}:${WRAITH_PORT:-8090}"
+      # WRAITH_BIND_ADDR: host interface for the port map. Empty = all
+      # interfaces (default); set 127.0.0.1 when only nginx should reach it.
+      - "${WRAITH_BIND_ADDR:-}:${WRAITH_PORT:-8090}:${WRAITH_PORT:-8090}"
     volumes:
       # Persist captured sessions on the host, outside the image.
       - ./data:/app/data

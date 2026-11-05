@@ -307,11 +307,15 @@ its call-back URL from wherever it was served. `setup.sh` writes these into `.en
 | `WRAITH_SECRET` | *(random/boot)* | signs session cookies; set it to keep logins across restarts |
 | `WRAITH_SESSION_HOURS` | `12` | operator session lifetime |
 | `WRAITH_AUTOCAPTURE` | `1` | auto-fire Page Capture on hook (`0` = manual, BeEF-style) |
+| `WRAITH_COVERT` | `0` | public-but-hidden instance: neutral root page, no `/demo` or `/lab` (see [deploy/COVERT.md](deploy/COVERT.md)) |
 
 A signed HttpOnly session cookie covers both the panel and the live WebSocket. The
 hook payload, demo page, and `/ws/hook` channel stay public so victims can reach
 them. As a fail-safe, the server **refuses to bind to a public interface** unless a
 password is set.
+
+For a **public-but-hidden (covert)** instance — TLS on 443, neutral root page,
+classroom routes off — see [deploy/COVERT.md](deploy/COVERT.md).
 
 For a bare-metal / systemd deployment instead of Docker, see
 [deploy/DEPLOY.md](deploy/DEPLOY.md).
@@ -330,7 +334,7 @@ modules/             linkedin.js facebook.js microsoft.js portscan.js capture.js
 public/vendor/       optional self-hosted libs (html2canvas for offline screenshots)
 setup.sh             interactive Docker installer
 Dockerfile           / docker-compose.yml
-deploy/              bare-metal systemd alternative
+deploy/              bare-metal systemd, nginx TLS front + covert runbook
 docs/screenshots/    images used in this README
 ```
 

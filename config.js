@@ -46,5 +46,10 @@ module.exports = {
   // -- exactly what XSS Hunter / ezXSS do when a payload fires somewhere nobody is
   // watching. Set WRAITH_AUTOCAPTURE=0 to force the BeEF-style manual "click to
   // capture" flow for a lecture that walks through deploying it by hand.
-  autoCapture: process.env.WRAITH_AUTOCAPTURE !== '0'
+  autoCapture: process.env.WRAITH_AUTOCAPTURE !== '0',
+
+  // Covert mode (1) for a public-but-hidden instance: root serves a neutral
+  // page and the classroom-only /demo + /lab routes are not mounted. The C2
+  // paths (/hook.js, /ws/hook, /operator/, /login) are unchanged. Default 0.
+  covert: process.env.WRAITH_COVERT === '1'
 };

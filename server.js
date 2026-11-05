@@ -105,12 +105,17 @@ app.get('/hook.js', (_req, res) => {
   res.sendFile(path.join(PUBLIC, 'hook.js'));
 });
 
-// The demo "victim" landing page. Open this in the browser you want to hook.
-app.use('/demo', express.static(path.join(PUBLIC, 'demo')));
+// Classroom extras. In covert mode (WRAITH_COVERT=1) the instance should read
+// like an ordinary small site, so the demo victim page and the deliberately
+// vulnerable lab are not mounted at all.
+if (!config.covert) {
+  // The demo "victim" landing page. Open this in the browser you want to hook.
+  app.use('/demo', express.static(path.join(PUBLIC, 'demo')));
 
-// Deliberately vulnerable practice lab (stored XSS + interlinked pages) for
-// end-to-end hook + Page Mirror demos. Same origin, so /hook.js loads cleanly.
-app.use('/lab', require('./lab'));
+  // Deliberately vulnerable practice lab (stored XSS + interlinked pages) for
+  // end-to-end hook + Page Mirror demos. Same origin, so /hook.js loads cleanly.
+  app.use('/lab', require('./lab'));
+}
 
 // The operator console (login-gated).
 app.use('/operator', requireAuth, express.static(path.join(PUBLIC, 'operator')));
@@ -118,8 +123,18 @@ app.use('/operator', requireAuth, express.static(path.join(PUBLIC, 'operator')))
 // Optional self-hosted vendor libs (e.g. html2canvas for offline screenshots).
 app.use('/vendor', express.static(path.join(PUBLIC, 'vendor')));
 
-// Friendly root: point people at the two entry points.
+// Friendly root: point people at the two entry points. In covert mode, root
+// reads like an ordinary uptime site instead of advertising the framework.
 app.get('/', (_req, res) => {
+  if (config.covert) {
+    res.type('html').send(`<!doctype html><meta charset="utf-8"><title>Status</title>
+  <body style="font:16px/1.6 system-ui;margin:0;min-height:100vh;display:grid;place-items:center;background:#f7f8fa;color:#2b3440">
+  <div style="text-align:center">
+    <h1 style="font-weight:600;margin:0 0 6px">All systems operational</h1>
+    <p style="margin:0;color:#8a94a6">Monitoring &middot; Relays &middot; Uptime</p>
+  </div></body>`);
+    return;
+  }
   res.type('html').send(`<!doctype html><meta charset="utf-8">
   <title>WRAITH</title>
   <body style="font:16px/1.6 system-ui;max-width:640px;margin:60px auto;color:#111">
