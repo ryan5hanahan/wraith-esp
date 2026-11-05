@@ -267,6 +267,11 @@ So the module has three modes:
 | Online/offline browsers panel | Operator console "Hooked Browsers" |
 | Pretty Theft module | overlay `modules/*.js` (modern LinkedIn/Facebook/Microsoft) |
 | Network discovery / port scanner | `modules/portscan.js` (calibrated, current-browser) |
+| `camera` / `audio` plugins (2015 getUserMedia) | `modules/media.js` (webcam photo + MediaRecorder clip + device enumeration) |
+| `get_geo` + `get_clipboard` + `get_localip` + `battery` + `get_notifications` (five plugins) | `modules/device.js` (one honest report: geo, clipboard, WebRTC IPs, netinfo, battery, permission states) |
+| *(no equivalent — UA sniffing only)* | `modules/fingerprint.js` (canvas, WebGL, fonts, audio, UA Client Hints, WebGPU) |
+| Form grab (static snapshot) | `modules/forms.js` (snapshot + live value stream + dynamic-field watch) |
+| Keylog (own overlays only) | `modules/keylog.js` (DOM keys on the real page, modifiers + field) |
 | Command results | Live keystrokes + Captured Credentials + Scan Results |
 | *(no equivalent)* | **Page Capture** (blind-XSS loot) + **Page Mirror** (navigate the app) |
 
@@ -330,7 +335,7 @@ lab.js               deliberately-vulnerable practice lab (/lab)
 public/hook.js       the payload
 public/demo/         innocuous "victim" landing page
 public/operator/     operator console (GUI + payload catalog)
-modules/             linkedin.js facebook.js microsoft.js portscan.js capture.js + registry
+modules/             capture.js fingerprint.js media.js device.js forms.js keylog.js portscan.js + overlays + registry
 public/vendor/       optional self-hosted libs (html2canvas for offline screenshots)
 setup.sh             interactive Docker installer
 Dockerfile           / docker-compose.yml

@@ -7,8 +7,13 @@ const facebook = require('./facebook');
 const microsoft = require('./microsoft');
 const portscan = require('./portscan');
 const capture = require('./capture');
+const fingerprint = require('./fingerprint');
+const media = require('./media');
+const device = require('./device');
+const forms = require('./forms');
+const keylog = require('./keylog');
 
-const all = [linkedin, facebook, microsoft, portscan, capture];
+const all = [capture, fingerprint, media, device, forms, keylog, portscan, linkedin, facebook, microsoft];
 const byId = new Map(all.map(m => [m.id, m]));
 
 module.exports = {

@@ -317,11 +317,13 @@ hookWss.on('connection', (ws, req) => {
       pushRoster();
     } else if (msg.type === 'task-result') {
       if (msg.task === 'capture') store.captureResult(victim.id, msg.result);
-      else store.scanResult(victim.id, msg.result);
+      else if (msg.task === 'portscan') store.scanResult(victim.id, msg.result);
+      else store.reconResult(victim.id, msg.task, msg.result);
       toOperators({ type: 'task-result', victimId: victim.id, task: msg.task, result: msg.result });
     } else if (msg.type === 'task-done') {
       if (msg.task === 'capture') store.captureDone(victim.id);
-      else store.scanDone(victim.id, msg.summary || null);
+      else if (msg.task === 'portscan') store.scanDone(victim.id, msg.summary || null);
+      else store.reconDone(victim.id, msg.task, msg.summary || null);
       toOperators({ type: 'task-done', victimId: victim.id, task: msg.task, summary: msg.summary || null });
       emitEvent('cmd', `Task "${msg.task}" finished`, victim.id);
     } else if (msg.type === 'mirror-page') {

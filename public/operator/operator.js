@@ -16,6 +16,7 @@
     victims: [], selected: null, modules: [], loot: [], typing: {},
     scan: {},     // victimId -> scan state
     capture: {},  // victimId -> { meta, cookies[], dom, screenshot, info[], running }
+    recon: {},    // victimId -> { taskId -> { running, items[], done, at } }
     mirror: {},   // victimId -> { fetched:[{url,finalUrl,html,...}], idx, loading }
     scanParams: { mode: 'localhost', target: '127.0.0.1',
                   ports: '3000,3001,4200,5173,8000,8080,8443,8888,9229,5000,9000,5432,3306,6379,27017,9200,5601,2375,11434,1234,7860,3389,5900,5938,6568,631,9090,8200' }
@@ -78,6 +79,7 @@
     state.victims = m.victims || [];
     state.capture = m.capture || {};
     state.scan = m.scan || {};
+    state.recon = m.recon || {};
     var pages = m.pages || {};
     state.mirror = {};
     Object.keys(pages).forEach(function (id) {
@@ -195,9 +197,16 @@
     });
     [].forEach.call(detailEl.querySelectorAll('.mbtn[data-task]'), function (b) {
       b.onclick = function () {
-        state.capture[v.id] = { meta: null, cookies: [], dom: null, screenshot: null, info: [], running: true, at: Date.now() };
-        sendCmd({ type: 'deploy', victimId: v.id, moduleId: b.getAttribute('data-task'), params: {} });
-        renderCapture();
+        var tid = b.getAttribute('data-task');
+        if (tid === 'capture') {
+          state.capture[v.id] = { meta: null, cookies: [], dom: null, screenshot: null, info: [], running: true, at: Date.now() };
+          renderCapture();
+        } else {
+          state.recon[v.id] = state.recon[v.id] || {};
+          state.recon[v.id][tid] = { running: true, items: [], done: null, at: Date.now() };
+          renderRecon();
+        }
+        sendCmd({ type: 'deploy', victimId: v.id, moduleId: tid, params: {} });
       };
     });
     var mb = $('btnMirror'); if (mb) mb.onclick = function () { openMirror(v.id); };
@@ -210,6 +219,7 @@
     renderTyping();
     renderScanResults();
     renderCapture();
+    renderRecon();
   }
 
   function reconHTML(v, tasks) {
@@ -218,10 +228,11 @@
       return '<button class="mbtn" data-task="' + esc(m.id) + '"' + dis + '>' +
         '<div class="mt">' + esc(m.label) + '</div><div class="mb">' + esc(m.blurb) + '</div></button>';
     }).join('');
-    return '<div class="section-label">Recon &amp; blind-XSS capture' +
-      '<span class="hint">grabs origin · cookies · DOM · screenshot</span></div>' +
+    return '<div class="section-label">Recon &amp; capture' +
+      '<span class="hint">blind-XSS loot · fingerprint · media · device · forms · keys</span></div>' +
       '<div class="modules">' + btns + '</div>' +
-      '<div id="captureResults" class="capture-results"></div>';
+      '<div id="captureResults" class="capture-results"></div>' +
+      '<div id="reconResults" class="recon-results"></div>';
   }
 
   // ---- local network scan UI -------------------------------------------
@@ -368,6 +379,7 @@
 
   function onTaskResult(m) {
     if (m.task === 'capture') return onCaptureResult(m);
+    if (m.task !== 'portscan') return onReconResult(m);
     var s = state.scan[m.victimId] = state.scan[m.victimId] || blankScan();
     s.running = true;
     var r = m.result || {};
@@ -389,6 +401,7 @@
 
   function onTaskDone(m) {
     if (m.task === 'capture') return onCaptureDone(m);
+    if (m.task !== 'portscan') return onReconDone(m);
     var s = state.scan[m.victimId];
     if (s) { s.running = false; s.endedAt = Date.now(); if (s.total) s.done = s.total; }
     var sum = m.summary || {};
@@ -421,6 +434,85 @@
     logLine('cmd', '[' + m.victimId + '] page capture complete');
     renderVictims();
     if (m.victimId === state.selected) renderCapture();
+  }
+
+  // ---- generic recon tasks (fingerprint, media, device, forms, keylog) ----
+  // Each task streams structured chunks; the renderer maps a fixed set of
+  // primitives (section/table/media/strip/info) and falls back to JSON.
+  function onReconResult(m) {
+    var st = state.recon[m.victimId] = state.recon[m.victimId] || {};
+    var r = st[m.task] = st[m.task] || { running: true, items: [], done: null, at: Date.now() };
+    if (!r.done) r.running = true;   // late async chunks after done stay "done"
+    r.items.push(m.result || {});
+    if (r.items.length > 400) r.items = r.items.slice(-400);
+    if (m.victimId === state.selected) renderRecon();
+  }
+
+  function onReconDone(m) {
+    var st = state.recon[m.victimId];
+    var r = st && st[m.task];
+    if (r) { r.running = false; r.done = m.summary || null; }
+    logLine('cmd', '[' + m.victimId + '] ' + m.task + ' done');
+    if (m.victimId === state.selected) renderRecon();
+  }
+
+  function renderRecon() {
+    var box = $('reconResults'); if (!box) return;
+    var st = state.recon[state.selected];
+    if (!st) { box.innerHTML = ''; return; }
+    // show the most recently started task
+    var ids = Object.keys(st);
+    var latest = null;
+    ids.forEach(function (id) { if (!latest || st[id].at > st[latest].at) latest = id; });
+    if (!latest) { box.innerHTML = ''; return; }
+    var r = st[latest];
+    var mod = state.modules.find(function (m) { return m.id === latest; });
+    var label = mod ? mod.label : latest;
+    var head = '<div class="rc-head">' + esc(label) + (r.running
+      ? '<span class="rc-run">running…</span>'
+      : '<span class="rc-ok">✓ done</span>' + (r.done && r.done.error ? '<span class="rc-err">' + esc(r.done.error) + '</span>' : '')) + '</div>';
+    box.innerHTML = head + r.items.map(renderReconItem).join('');
+  }
+
+  function renderReconItem(it) {
+    var kind = it.kind || '';
+    if (kind === 'section' || kind === 'info') {
+      var rows = (it.kv || []).map(function (p) {
+        var v = String(p.v == null ? '' : p.v);
+        if (v.length > 400) v = v.slice(0, 400) + '…';
+        return '<div class="rc-kv"><span>' + esc(p.k) + '</span><b>' + esc(v) + '</b></div>';
+      }).join('');
+      return '<div class="rc-card"><div class="rc-t">' + esc(it.title || (kind === 'info' ? '' : 'Info')) + '</div>' + rows + '</div>';
+    }
+    if (kind === 'table') {
+      var th = (it.cols || []).map(function (c) { return '<th>' + esc(c) + '</th>'; }).join('');
+      var trs = (it.rows || []).slice(0, 60).map(function (row) {
+        return '<tr>' + row.map(function (c) {
+          var v = String(c == null ? '' : c);
+          if (v.length > 200) v = v.slice(0, 200) + '…';
+          return '<td>' + esc(v) + '</td>';
+        }).join('') + '</tr>';
+      }).join('');
+      return '<div class="rc-card"><div class="rc-t">' + esc(it.title || 'Table') + '</div>' +
+        '<table class="rc-table"><thead><tr>' + th + '</tr></thead><tbody>' + trs + '</tbody></table></div>';
+    }
+    if (kind === 'media') {
+      var body = it.type === 'audio'
+        ? '<audio controls src="' + esc(it.src) + '"></audio>'
+        : '<img src="' + esc(it.src) + '" alt="' + esc(it.title || 'media') + '"/>';
+      return '<div class="rc-card rc-media"><div class="rc-t">' + esc(it.title || 'Media') +
+        (it.note ? '<span class="rc-note">' + esc(it.note) + '</span>' : '') + '</div>' + body + '</div>';
+    }
+    if (kind === 'strip') {
+      var chips = (it.items || []).slice(-200).map(function (e) {
+        return '<span class="rc-chip">' + esc(e.k) + (e.ctx ? '<i>' + esc(e.ctx) + '</i>' : '') + '</span>';
+      }).join('');
+      return '<div class="rc-card"><div class="rc-t">' + esc(it.title || 'Stream') + '</div><div class="rc-strip">' + chips + '</div></div>';
+    }
+    var js = '';
+    try { js = JSON.stringify(it, null, 1); } catch (e) { js = String(it); }
+    if (js.length > 1500) js = js.slice(0, 1500) + '…';
+    return '<div class="rc-card"><pre class="rc-json">' + esc(js) + '</pre></div>';
   }
 
   function renderCapture() {

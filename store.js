@@ -124,6 +124,33 @@ function scanDone(id, summary) {
   scheduleSave();
 }
 
+// ---- recon tasks (fingerprint/media/device/forms/keylog) -----------------
+// Streams of structured chunks per task. Capped in count (not bytes): media
+// chunks are the only big ones and they arrive at most twice per run, so a
+// flat item ceiling keeps sessions.json bounded without fiddly accounting.
+const MAX_RECON_ITEMS = 300;
+function reconResult(id, task, r) {
+  const s = sessions.get(id); if (!s || !r || !task) return;
+  if (!s.recon) s.recon = {};
+  const t = s.recon[task] = s.recon[task] || { running: true, items: [], done: null, at: now() };
+  t.running = true;
+  t.items.push(r);
+  let n = 0;
+  for (const k of Object.keys(s.recon)) n += s.recon[k].items.length;
+  while (n > MAX_RECON_ITEMS) {
+    for (const k of Object.keys(s.recon)) {
+      if (s.recon[k].items.length > 1) { s.recon[k].items.shift(); n--; break; }
+    }
+  }
+  scheduleSave();
+}
+function reconDone(id, task, summary) {
+  const s = sessions.get(id); if (!s || !s.recon || !s.recon[task]) return;
+  s.recon[task].running = false;
+  s.recon[task].done = summary || null;
+  scheduleSave();
+}
+
 function addLoot(id, module, data, at) {
   const s = sessions.get(id); if (!s) return;
   s.loot.push({ module, data, at });
@@ -157,20 +184,21 @@ function roster() { return [...sessions.values()].filter(s => !s.hidden).map(sum
 
 // One message that lets a freshly-connected console rebuild the entire view.
 function snapshot() {
-  const capture = {}, scan = {}, pages = {}, loot = [];
+  const capture = {}, scan = {}, recon = {}, pages = {}, loot = [];
   for (const s of sessions.values()) {
     if (s.hidden) continue;
     if (s.capture) capture[s.id] = s.capture;
     if (s.scan) scan[s.id] = s.scan;
+    if (s.recon && Object.keys(s.recon).length) recon[s.id] = s.recon;
     if (s.pages && s.pages.length) pages[s.id] = s.pages;
     (s.loot || []).forEach(l => loot.push({ victimId: s.id, module: l.module, data: l.data, at: l.at }));
   }
   loot.sort((a, b) => b.at - a.at);
-  return { type: 'snapshot', victims: roster(), capture, scan, pages, loot, feed: feed.slice() };
+  return { type: 'snapshot', victims: roster(), capture, scan, recon, pages, loot, feed: feed.slice() };
 }
 
 module.exports = {
   load, flush, get, upsert, touch, setOnline, setActiveModule, setHidden, remove,
-  captureResult, captureDone, scanResult, scanDone, addLoot, addPage, addEvent,
+  captureResult, captureDone, scanResult, scanDone, reconResult, reconDone, addLoot, addPage, addEvent,
   roster, snapshot
 };
