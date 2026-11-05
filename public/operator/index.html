@@ -26,6 +26,10 @@
       <button class="vtab active" type="button" data-view="console">Console</button>
       <button class="vtab" type="button" data-view="payloads">Payloads</button>
     </nav>
+    <div class="exportbtns">
+      <button class="mini" id="btnExportJson" type="button" title="Download every session (victims, captures, scans, loot) as JSON">export json</button>
+      <button class="mini" id="btnExportCsv" type="button" title="Download captured credentials as CSV">creds csv</button>
+    </div>
     <div class="conn" id="conn"><span class="dot"></span><span id="connText">connecting…</span></div>
     <form class="logout" method="post" action="/logout"><button type="submit" title="Log out">&#9211;</button></form>
   </header>
@@ -86,6 +90,13 @@
         <button class="mm-btn" id="mmLive" type="button" title="Re-grab the victim's current live page">&#8635; live</button>
         <span class="mm-url" id="mmUrl"></span>
         <span class="mm-count" id="mmCount"></span>
+      </div>
+      <div class="mm-req">
+        <label class="mm-req-lab" for="mmMethod">method</label>
+        <select id="mmMethod" class="mm-req-sel" title="HTTP method for link fetches — drive the app through the victim's session">
+          <option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option><option>DELETE</option>
+        </select>
+        <input id="mmBody" class="mm-req-in" type="text" placeholder="request body (optional — rides the victim's session)" />
       </div>
       <div class="mm-body">
         <iframe id="mmFrame" class="mm-frame" sandbox="allow-scripts" referrerpolicy="no-referrer" title="mirrored page"></iframe>

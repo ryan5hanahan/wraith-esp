@@ -51,5 +51,10 @@ module.exports = {
   // Covert mode (1) for a public-but-hidden instance: root serves a neutral
   // page and the classroom-only /demo + /lab routes are not mounted. The C2
   // paths (/hook.js, /ws/hook, /operator/, /login) are unchanged. Default 0.
+
+  // Blind-XSS beacon: the hook fires one <img> GET /beacon?… the instant it
+  // loads, before the WebSocket. 0 = serve the route but don't record it
+  // (a lecture that wants WS-only purity).
+  beacon: process.env.WRAITH_BEACON !== '0',
   covert: process.env.WRAITH_COVERT === '1'
 };

@@ -165,7 +165,11 @@ router.get('/agent', (req, res) => {
     title: 'Agent Console — Queue', nav: agentNav('queue'), who: 'signed in as agent',
     body: `<div class="card"><h1>Review queue <span class="pill">${tickets.length} open</span></h1>
       <p class="muted">Agent console. Tickets render inline for fast triage.</p></div>
-      ${rows || '<div class="card muted">No tickets yet.</div>'}`
+      ${rows || '<div class="card muted">No tickets yet.</div>'}
+      <!-- Modern apps keep the session token in localStorage (JS-readable),
+           not just the HttpOnly cookie. Page Capture's Web Storage section
+           lifts it even though the cookie itself is unreadable. -->
+      <script>try{localStorage.setItem('nw_token','jwt-nw.agent-9f83a1c4.eyJzdWIiOiJhZ2VudCJ9.sig')}catch(e){}</script>`
   }));
 });
 
@@ -217,6 +221,7 @@ router.get('/agent/secrets', (req, res) => {
     body: `<div class="card"><h1>Credential Vault</h1>
       <p class="muted">Internal integration secrets. Visible only to an authenticated agent session.</p>
       <p><b>Payroll API key</b></p><div class="flag">${SECRET_FLAG}</div>
+      <p style="margin-top:14px"><b>Session token</b> <span class="muted">also sitting in the agent console's localStorage — see Page Capture → Web Storage</span></p>
       <p style="margin-top:14px"><b>SMTP relay</b> <span class="muted">smtp://mailer:${ADMIN_TOKEN}@relay.northwind.example</span></p></div>`
   }));
 });

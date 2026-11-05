@@ -121,18 +121,29 @@ accidentally expose an open panel.
 
 `/hook.js` is a small payload. Drop it in any page you control
 (`<script src="/hook.js"></script>`) or deliver it via an XSS in your target. The
-browser that loads it opens a WebSocket back to the operator, fingerprints itself
-(browser, OS, IP, page, UA), auto-reconnects, and survives navigation. Every
-hooked browser shows up live in the console, where you pick one and drive it — the
-full dashboard is the hero shot at the top of this README: hooked-browser roster,
-target detail, deploy controls, live activity feed, and captured credentials.
+instant it fires — before anything else — it drops a one-shot **image beacon**
+(`GET /beacon?…`): if the victim's network blocks WebSockets but allows plain
+GETs (most egress proxies), you still learn that it fired and *where*. The hook
+then opens a WebSocket back to the operator, fingerprints itself (browser, OS, IP,
+page, UA), auto-reconnects, and survives navigation — keeping a **stable
+per-browser identity** (persisted in the page's `localStorage`, like BeEF's
+`beefid`) so each page load re-attaches to the same session instead of minting a
+new one. SPAs are tracked too: client-side URL changes (pushState/popstate)
+report the new location. Every hooked browser shows up live in the console —
+including **beacon-only** sessions (payload fired, socket never connected) —
+where you pick one and drive it: the full dashboard is the hero shot at the top
+of this README: hooked-browser roster (double-click a card to give a victim a
+name), target detail, deploy controls, live activity feed, captured credentials,
+and one-click **export** of the whole engagement (JSON) or the captured
+credentials (CSV).
 
 ### Social-engineering overlays
 
 Modernized fake-login overlays, rendered in an **isolated shadow DOM** so they
 look pixel-correct on any host page and frost-blur the page behind them like a
 real re-auth modal. Ships with **LinkedIn**, **Facebook**, and **Microsoft /
-Office 365** (authentic two-step email → password).
+Office 365** (authentic three-step email → password → **MFA/OTP code**, so a
+phish captures the current TOTP within its valid window alongside the password).
 
 ![LinkedIn re-auth overlay over a host page](docs/screenshots/overlay-linkedin.png)
 
@@ -149,9 +160,11 @@ persisted so nothing is lost on refresh or restart.
 The instant a browser hooks, WRAITH auto-fires **Page Capture**: exactly what a
 blind-XSS framework grabs when your payload fires somewhere you can't see —
 **where** it fired (origin + URL + referrer), the victim's **cookies**
-(non-HttpOnly), the full **DOM**, and a **screenshot**. Failures are reported
-honestly, because they *are* the lesson: HttpOnly cookies never appear, and CSP or
-cross-origin canvas tainting can block the screenshot.
+(non-HttpOnly), their **web storage** (`localStorage`/`sessionStorage` — where
+modern apps keep session JWTs and API keys, JS-readable even when the auth
+cookie is HttpOnly), the full **DOM**, and a **screenshot**. Failures are
+reported honestly, because they *are* the lesson: HttpOnly cookies never appear,
+and CSP or cross-origin canvas tainting can block the screenshot.
 
 ![Page Capture blind-XSS loot](docs/screenshots/page-capture.png)
 
@@ -173,7 +186,9 @@ The key: **every navigation is fetched *through the hooked browser***, so it rid
 the victim's session and same-origin trust. Any page, endpoint, or feature the
 victim's session can reach, **you can reach too** — including pages gated behind an
 authenticated session cookie you never see (and, being HttpOnly, could never steal
-outright).
+outright). The mirror is not read-only: set a request **method + body** in the
+mirror bar and the fetched page becomes an **in-session action** — POST, PATCH,
+DELETE — performed by the victim's own browser with their own credentials.
 
 In the example below, we start on a support-agent's ticket queue and click
 straight through to an internal **Credential Vault** — a page that only resolves
@@ -208,7 +223,9 @@ honestly labeled, because Chrome 142+ Local Network Access now gates them (see
 A deliberately vulnerable "support desk" at `/lab` with a stored-XSS sink, so you
 can demo the whole chain end to end, same-origin: submit a malicious ticket → an
 "agent" reviews the queue and the payload fires (the blind-XSS moment) → Page
-Mirror the hooked agent and pull the session-gated vault. Intentionally insecure by
+Mirror the hooked agent and pull the session-gated vault, or just read the
+agent's **Web Storage** from Page Capture: the console plants a session token in
+`localStorage` that the HttpOnly cookie can't protect. Intentionally insecure by
 design, with planted flags.
 
 ![The built-in vulnerable practice lab](docs/screenshots/practice-lab.png)
@@ -229,6 +246,10 @@ see. Lessons surfaced right in the data:
   are reported honestly instead of hidden.
 - **Origin + referrer tell you where you landed**, which for blind XSS is the
   entire question ("where did my payload execute?").
+- **Web storage is the modern session.** Modern apps put the session JWT in
+  `localStorage` (JS-readable) while the cookie stays HttpOnly — Page Capture
+  lifts the token even though the cookie is invisible, which is why "ride the
+  session" and "steal the token" now go hand in hand.
 
 For an offline lab, self-host html2canvas — see `public/vendor/README.md`.
 
@@ -262,7 +283,8 @@ So the module has three modes:
 
 | BeEF | WRAITH |
 |---|---|
-| `hook.js` + XHR polling | `public/hook.js` + WebSocket (live, reliable) |
+| `hook.js` + XHR polling | `public/hook.js` + WebSocket (live, reliable) + one-shot image beacon (fires proof over plain GET when WS is blocked) |
+| `beefid` (per-browser identity) | `wraith_id` in `localStorage` — stable across navigations, beacon carries it too |
 | Ruby server + RESTful API | `server.js` (Node + `ws`) |
 | Online/offline browsers panel | Operator console "Hooked Browsers" |
 | Pretty Theft module | overlay `modules/*.js` (modern LinkedIn/Facebook/Microsoft) |
@@ -273,7 +295,7 @@ So the module has three modes:
 | Form grab (static snapshot) | `modules/forms.js` (snapshot + live value stream + dynamic-field watch) |
 | Keylog (own overlays only) | `modules/keylog.js` (DOM keys on the real page, modifiers + field) |
 | Command results | Live keystrokes + Captured Credentials + Scan Results |
-| *(no equivalent)* | **Page Capture** (blind-XSS loot) + **Page Mirror** (navigate the app) |
+| *(no equivalent)* | **Page Capture** (blind-XSS loot: where/cookies/**web storage**/DOM/screenshot) + **Page Mirror** (navigate **and drive** the app) |
 
 ## "How is this different from blind XSS, Evilginx, or EvilGoPhish?"
 
@@ -285,8 +307,8 @@ contexts**. They're complementary, and they chain together.
 | What it is | Man-in-the-browser **post-exploitation** C2 (+ blind-XSS loot) | XSS **detection + proof** with one-shot recon | **Adversary-in-the-middle** reverse proxy |
 | Prerequisite | You already have **JS running in the page** | Same: your payload executes somewhere you can't see | Victim **clicks a link and logs in** on your lookalike domain |
 | Origin it abuses | The victim's **real session / real origin** | The vulnerable app's origin | A **separate attacker domain** proxying the real site |
-| What you capture | Creds + keystrokes + recon + blind-XSS loot **+ navigate the app via Page Mirror** | "It fired, and here": DOM, cookies, screenshot, origin | Real creds **and the post-MFA session token** |
-| Beats MFA? | **No** — you phished a static credential | Only if it rides a live authed session in-page | **Yes** — stealing the post-auth session cookie is the point |
+| What you capture | Creds + keystrokes + recon + blind-XSS loot **+ web storage (session JWTs) + navigate and drive the app via Page Mirror** | "It fired, and here": DOM, cookies, screenshot, origin | Real creds **and the post-MFA session token** |
+| Beats MFA? | **No** — you phished the credential **plus the current OTP code** (usable inside its window), not an origin-bound session | Only if it rides a live authed session in-page | **Yes** — stealing the post-auth session cookie is the point |
 
 The honest distinction to teach: our overlay phish harvests **what the user
 types** — it does **not** capture a real session or beat MFA. That's exactly why
@@ -312,12 +334,18 @@ its call-back URL from wherever it was served. `setup.sh` writes these into `.en
 | `WRAITH_SECRET` | *(random/boot)* | signs session cookies; set it to keep logins across restarts |
 | `WRAITH_SESSION_HOURS` | `12` | operator session lifetime |
 | `WRAITH_AUTOCAPTURE` | `1` | auto-fire Page Capture on hook (`0` = manual, BeEF-style) |
+| `WRAITH_BEACON` | `1` | record the hook's one-shot image beacon (`0` = route exists, nothing stored) |
 | `WRAITH_COVERT` | `0` | public-but-hidden instance: neutral root page, no `/demo` or `/lab` (see [deploy/COVERT.md](deploy/COVERT.md)) |
 
-A signed HttpOnly session cookie covers both the panel and the live WebSocket. The
-hook payload, demo page, and `/ws/hook` channel stay public so victims can reach
-them. As a fail-safe, the server **refuses to bind to a public interface** unless a
-password is set.
+A signed HttpOnly session cookie covers both the panel and the live WebSocket.
+**Scripted** operators (no browser) pass the password in the
+`Sec-WebSocket-Protocol` header — `new WebSocket(url, ['wraith-key',
+encodeURIComponent(password)])`, so it never lands in the request line / access log
+(a legacy
+`/ws/operator?key=…` query channel also works but does log the password; see
+[deploy/COVERT.md](deploy/COVERT.md)). The hook payload, demo page, and `/ws/hook`
+channel stay public so victims can reach them. As a fail-safe, the server
+**refuses to bind to a public interface** unless a password is set.
 
 For a **public-but-hidden (covert)** instance — TLS on 443, neutral root page,
 classroom routes off — see [deploy/COVERT.md](deploy/COVERT.md).
