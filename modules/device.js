@@ -128,7 +128,7 @@ module.exports = {
         ]);
       }).catch(function(e){ info('battery: ' + e); });
     } else {
-      info('battery: API absent (Safari)');
+      info('battery: API absent (Safari/Firefox)');
     }
   })();
 
