@@ -1,4 +1,8 @@
-# WRAITH — browser hook framework
+# WRAITH-ESP — extended browser hook framework
+
+> **Fork of [Arcanum-Sec/wraith](https://github.com/Arcanum-Sec/wraith)** with
+> additional recon modules, covert deployment tooling, and engagement-hardening
+> features. See [What this fork adds](#what-this-fork-adds) below.
 
 **A modern, standalone browser-hooking framework for red teams, security
 researchers, and educators — a clean-room successor to BeEF and the blind-XSS
@@ -14,14 +18,41 @@ callback tools we live in.**
 
 ---
 
-## Why we built it
+## What this fork adds
 
-Over the course of our work at **Arcanum**, we kept reaching for two different
+WRAITH-ESP builds on the upstream [Arcanum-Sec/wraith 1.0.0](https://github.com/Arcanum-Sec/wraith)
+release with:
+
+**New recon modules** (not in upstream):
+- `modules/fingerprint.js` — browser fingerprinting (canvas, WebGL, fonts, audio, UA Client Hints, WebGPU)
+- `modules/device.js` — device recon (geo, clipboard, WebRTC IPs, netinfo, battery, permission states)
+- `modules/forms.js` — form capture (snapshot + live value stream + dynamic-field watch)
+- `modules/media.js` — media enumeration (webcam photo, MediaRecorder clip, device list)
+- `modules/keylog.js` — DOM keylogging on the real page (modifiers + field context)
+
+**Covert deployment kit:**
+- `deploy/COVERT.md` — guide to running a public-but-hidden instance (TLS on 443, neutral root, no classroom routes)
+- `deploy/nginx-wraith.conf` — production nginx reverse-proxy config
+
+**Engagement hardening:**
+- `WRAITH_COVERT` mode — serves a neutral root page, unmounts `/demo` + `/lab`
+- Beacon + stable victim identity across navigations
+- Storage exfiltration in Page Capture
+- Page Mirror write support (POST/PATCH/DELETE through the hooked browser)
+- One-click operator console export (JSON engagement, CSV credentials)
+
+---
+
+## Why WRAITH exists
+
+*The following is from the upstream project's authors at [Arcanum](https://arcanum-sec.com).*
+
+Over the course of their work at **Arcanum**, the team kept reaching for two different
 kinds of tooling and wishing they were one thing.
 
 On one side was **BeEF** — the Browser Exploitation Framework — for the classic
 *hook a browser, then work from inside its session* workflow: keylog a fake login,
-recon the local network, push a module at a live victim. It's the tool we used to
+recon the local network, push a module at a live victim. It's the tool they used to
 make man-in-the-browser real to people. But it's showing its age, big chunks of it
 are unreliable in today's browsers, and the social-engineering overlays look like
 logins from a decade ago.
@@ -30,7 +61,7 @@ On the other side were our favorite **blind-XSS callback frameworks** (XSS Hunte
 ezXSS): drop a payload into a field, and the instant it fires somewhere you can't
 see, it calls home with the loot — origin, cookies, DOM, a screenshot.
 
-What we increasingly needed — especially as more of our targets became **AI
+What was increasingly needed — especially as more targets became **AI
 application ecosystems**, where untrusted text flows through agents, tool outputs,
 admin review queues, and support consoles, and *fires JavaScript in places nobody
 is watching* — was a single framework that did **both**: the interactive,
@@ -38,20 +69,16 @@ persistent post-exploitation control of a BeEF hook, **and** the fire-and-forget
 blind-XSS callback loot, in one payload that's reliable in current browsers and
 looks like today's real login screens.
 
-So we built **WRAITH**.
+So they built **WRAITH**.
 
 ## Heads up: this is a work in progress
 
-We're releasing WRAITH **early, and on purpose.** We'd rather get it into the
-hands of the people who'll actually use it — and hear what breaks — than sit on it
-until it's "done."
+WRAITH is released **early, and on purpose** — rough edges and bugs are expected.
+Some modules are more battle-tested than others, and browser behavior shifts
+constantly (see the network-scan notes below).
 
-That means: **expect rough edges and bugs.** Some modules are more battle-tested
-than others, browser behavior shifts under us constantly (see the network-scan
-notes below), and APIs may change between versions. If you hit something, please
-[open an issue](https://github.com/Arcanum-Sec/wraith/issues) — repro steps,
-browser + version, and what you expected are gold. PRs welcome under the project's
-[contribution terms](#license--attribution).
+- **Upstream issues** (core framework): [Arcanum-Sec/wraith/issues](https://github.com/Arcanum-Sec/wraith/issues)
+- **Fork-specific issues** (ESP modules, covert deployment): [ryan5hanahan/wraith-esp/issues](https://github.com/ryan5hanahan/wraith-esp/issues)
 
 ---
 
@@ -60,8 +87,8 @@ browser + version, and what you expected are gold. PRs welcome under the project
 The fastest path. You need Docker + Docker Compose.
 
 ```bash
-git clone https://github.com/Arcanum-Sec/wraith
-cd wraith
+git clone https://github.com/ryan5hanahan/wraith-esp
+cd wraith-esp
 ./setup.sh
 ```
 
@@ -373,13 +400,12 @@ docs/screenshots/    images used in this README
 
 ## License & attribution
 
-WRAITH is **© 2026 Arcanum Information Security**, released under the
-[Apache License 2.0](LICENSE).
+The original WRAITH framework is **© 2026 Arcanum Information Security**, released
+under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
 
-You're free to use, modify, and redistribute it — including in your own training —
-**but you must keep the attribution**: retain the `LICENSE` and `NOTICE` files and
-the Arcanum copyright notice in anything you distribute or fork, and state any
-changes you made (Apache-2.0 §4). See [NOTICE](NOTICE). The license does not grant
-use of the Arcanum name or marks beyond describing where the code came from.
+This fork (WRAITH-ESP) contains modifications by
+[@ryan5hanahan](https://github.com/ryan5hanahan). Changes from the upstream
+1.0.0 release are described in [What this fork adds](#what-this-fork-adds) above,
+per Apache-2.0 §4.
 
-Built with ❤️ by Arcanum — <https://arcanum-sec.com>
+Original project by Arcanum — <https://arcanum-sec.com>
