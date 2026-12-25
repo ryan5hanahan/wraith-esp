@@ -1,9 +1,5 @@
 # WRAITH-ESP — extended browser hook framework
 
-> **Fork of [Arcanum-Sec/wraith](https://github.com/Arcanum-Sec/wraith)** with
-> additional recon modules, covert deployment tooling, and engagement-hardening
-> features. See [What this fork adds](#what-this-fork-adds) below.
-
 **A modern, standalone browser-hooking framework for red teams, security
 researchers, and educators — a clean-room successor to BeEF and the blind-XSS
 callback tools we live in.**
@@ -18,12 +14,11 @@ callback tools we live in.**
 
 ---
 
-## What this fork adds
+## What WRAITH-ESP adds
 
-WRAITH-ESP builds on the upstream [Arcanum-Sec/wraith 1.0.0](https://github.com/Arcanum-Sec/wraith)
-release with:
+Built on the WRAITH 1.0.0 core, WRAITH-ESP extends it with:
 
-**New recon modules** (not in upstream):
+**New recon modules:**
 - `modules/fingerprint.js` — browser fingerprinting (canvas, WebGL, fonts, audio, UA Client Hints, WebGPU)
 - `modules/device.js` — device recon (geo, clipboard, WebRTC IPs, netinfo, battery, permission states)
 - `modules/forms.js` — form capture (snapshot + live value stream + dynamic-field watch)
@@ -45,19 +40,17 @@ release with:
 
 ## Why WRAITH exists
 
-*The following is from the upstream project's authors at [Arcanum](https://arcanum-sec.com).*
+WRAITH grew out of reaching for two different kinds of tooling and wishing they
+were one thing.
 
-Over the course of their work at **Arcanum**, the team kept reaching for two different
-kinds of tooling and wishing they were one thing.
-
-On one side was **BeEF** — the Browser Exploitation Framework — for the classic
+On one side is **BeEF** — the Browser Exploitation Framework — for the classic
 *hook a browser, then work from inside its session* workflow: keylog a fake login,
-recon the local network, push a module at a live victim. It's the tool they used to
-make man-in-the-browser real to people. But it's showing its age, big chunks of it
+recon the local network, push a module at a live victim. It's the tool that made
+man-in-the-browser real to people. But it's showing its age, big chunks of it
 are unreliable in today's browsers, and the social-engineering overlays look like
 logins from a decade ago.
 
-On the other side were our favorite **blind-XSS callback frameworks** (XSS Hunter,
+On the other side are the **blind-XSS callback frameworks** (XSS Hunter,
 ezXSS): drop a payload into a field, and the instant it fires somewhere you can't
 see, it calls home with the loot — origin, cookies, DOM, a screenshot.
 
@@ -69,7 +62,7 @@ persistent post-exploitation control of a BeEF hook, **and** the fire-and-forget
 blind-XSS callback loot, in one payload that's reliable in current browsers and
 looks like today's real login screens.
 
-So they built **WRAITH**.
+That's **WRAITH**.
 
 ## Heads up: this is a work in progress
 
@@ -77,8 +70,7 @@ WRAITH is released **early, and on purpose** — rough edges and bugs are expect
 Some modules are more battle-tested than others, and browser behavior shifts
 constantly (see the network-scan notes below).
 
-- **Upstream issues** (core framework): [Arcanum-Sec/wraith/issues](https://github.com/Arcanum-Sec/wraith/issues)
-- **Fork-specific issues** (ESP modules, covert deployment): [ryan5hanahan/wraith-esp/issues](https://github.com/ryan5hanahan/wraith-esp/issues)
+Report issues at [ryan5hanahan/wraith-esp/issues](https://github.com/ryan5hanahan/wraith-esp/issues).
 
 ---
 
@@ -403,9 +395,9 @@ docs/screenshots/    images used in this README
 The original WRAITH framework is **© 2026 Arcanum Information Security**, released
 under the [Apache License 2.0](LICENSE). See [NOTICE](NOTICE).
 
-This fork (WRAITH-ESP) contains modifications by
-[@ryan5hanahan](https://github.com/ryan5hanahan). Changes from the upstream
-1.0.0 release are described in [What this fork adds](#what-this-fork-adds) above,
+WRAITH-ESP contains modifications by
+[@ryan5hanahan](https://github.com/ryan5hanahan). Changes from the WRAITH
+1.0.0 release are described in [What WRAITH-ESP adds](#what-wraith-esp-adds) above,
 per Apache-2.0 §4.
 
-Original project by Arcanum — <https://arcanum-sec.com>
+Original project by Arcanum Information Security — <https://arcanum-sec.com>
